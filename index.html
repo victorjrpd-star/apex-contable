@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Boxing • Sistema Contable</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Space Grotesk', sans-serif; background-color: #07080a; color: #e5e7eb; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card-noir { background-color: #0f1117; border: 1px solid #1a202c; position: relative; overflow: hidden; }
+    /* Marca de agua sutil del estilo Apex */
+    .card-noir::after {
+      content: ""; position: absolute; bottom: -20px; right: -20px; width: 120px; height: 120px;
+      background: radial-gradient(circle, rgba(217,4,4,0.03) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+    }
+    .accent-btn { background-color: #d90429; color: #ffffff; transition: 0.2s ease; }
+    .accent-btn:hover { background-color: #ef233c; }
+    .tab-btn.active { border-bottom: 2px solid #d90429; color: #ffffff; font-weight: bold; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-8 max-w-7xl mx-auto">
+
+  <!-- ENCABEZADO MINIMALISTA NOIR -->
+  <header class="card-noir p-5 rounded-2xl mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 bg-black rounded-xl p-1.5 border border-gray-800 flex items-center justify-center shadow-inner">
+        <svg viewBox="0 0 200 200" class="w-full h-full text-white" fill="currentColor">
+          <polygon points="100,20 185,150 15,150" fill="none" stroke="white" stroke-width="8" stroke-linejoin="round"/>
+          <circle cx="100" cy="80" r="10"/>
+          <path d="M96 90 L104 90 L108 115 L92 115 Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base font-bold tracking-widest text-white">APEX BOXING</h1>
+        <p class="text-[10px] tracking-widest text-gray-500 uppercase">Escuela de Strikers • Módulo Operativo Base</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-xs px-3 py-1 bg-gray-900 border border-gray-800 rounded-lg text-gray-300">
+        Operario: <strong class="text-white">Administrador Único</strong>
+      </span>
+      <button onclick="sincronizarSheetsSimulado()" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3 py-2 rounded-lg transition">
+        Sincronizar Sheets ↗
+      </button>
+    </div>
+  </header>
+
+  <!-- NAVEGACIÓN DE PESTAÑAS -->
+  <nav class="flex border-b border-gray-800 mb-6 gap-6 text-xs uppercase tracking-wider text-gray-400 overflow-x-auto">
+    <button onclick="cambiarTab('nomina')" id="tab-nomina" class="tab-btn active pb-3 transition">Nómina y Préstamos</button>
+    <button onclick="cambiarTab('clientes')" id="tab-clientes" class="tab-btn pb-3 transition">Clientes y Membresías</button>
+    <button onclick="cambiarTab('tienda')" id="tab-tienda" class="tab-btn pb-3 transition">Tienda / Ventas</button>
+  </nav>
+
+  <!-- ================= SECCIÓN 1: NÓMINA, PRÉSTAMOS Y ABONOS ================= -->
+  <section id="sec-nomina" class="space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Formulario Colaboradores & Préstamos -->
+      <div class="card-noir p-6 rounded-2xl space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white border-b border-gray-800 pb-2">Gestión de Personal & Préstamos</h3>
+        
+        <!-- Crear Colaborador -->
+        <div class="space-y-2">
+          <label class="block text-[11px] text-gray-400">Registrar Nuevo Colaborador</label>
+          <div class="flex gap-2">
+            <input type="text" id="input-collab" placeholder="Nombre y Apellido" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+            <button onclick="agregarColaborador()" class="accent-btn px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap">Crear</button>
+          </div>
+        </div>
+
+        <hr class="border-gray-800">
+
+        <!-- Otorgar Préstamo / Abonar -->
+        <div class="space-y-3">
+          <label class="block text-[11px] text-gray-400">Operación Financiera a Colaborador</label>
+          <select id="prestamo-collab" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none"></select>
+          
+          <select id="prestamo-tipo" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+            <option value="Prestamo">Otorgar Préstamo (Fiao)</option>
+            <option value="Nomina">Pagar Nómina del Mes</option>
+            <option value="Abono">Registrar Abono / Descuento a Deuda</option>
+          </select>
+
+          <input type="number" id="prestamo-monto" placeholder="Monto en COP ($)" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white mono outline-none">
+          
+          <input type="text" id="prestamo-concepto" placeholder="Concepto (Ej: Adelanto quincena)" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+
+          <button onclick="procesarMovimientoNomina()" class="w-full accent-btn py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider">
+            Ejecutar Operación
+          </button>
+        </div>
+      </div>
+
+      <!-- Listado de Colaboradores y Balances Pendientes -->
+      <div class="card-noir p-6 rounded-2xl lg:col-span-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Estado de Cuenta de Colaboradores</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-gray-500 border-b border-gray-800 uppercase text-[10px]">
+              <tr>
+                <th class="pb-2">Colaborador</th>
+                <th class="pb-2">Deuda / Préstamo Pendiente</th>
+                <th class="pb-2">Acciones Rápidas</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-colaboradores" class="divide-y divide-gray-800 text-gray-300">
+              <tr><td colspan="3" class="py-4 text-center text-gray-600">No hay colaboradores registrados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= SECCIÓN 2: CLIENTES Y MEMBRESÍAS ================= -->
+  <section id="sec-clientes" class="space-y-6 hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Registro Clientes & Membresías -->
+      <div class="card-noir p-6 rounded-2xl space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white border-b border-gray-800 pb-2">Control de Clientes & Membresías</h3>
+        
+        <div class="space-y-3">
+          <label class="block text-[11px] text-gray-400">1. Registrar Nuevo Cliente</label>
+          <input type="text" id="cli-nombre" placeholder="Nombre completo del alumno" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+          <button onclick="agregarCliente()" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg text-xs font-bold">Registrar Cliente</button>
+        </div>
+
+        <hr class="border-gray-800">
+
+        <div class="space-y-3">
+          <label class="block text-[11px] text-gray-400">2. Asignar Membresía a Cliente</label>
+          <select id="cli-select" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none"></select>
+          <select id="plan-select" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+            <option value="Mensualidad Strikers (30 Días) - $150.000">Mensualidad Strikers ($150.000)</option>
+            <option value="Pase Semanal - $50.000">Pase Semanal ($50.000)</option>
+            <option value="Trimestre VIP - $400.000">Trimestre VIP ($400.000)</option>
+          </select>
+          <button onclick="asignarMembresia()" class="w-full accent-btn py-2 rounded-lg text-xs font-bold uppercase tracking-wider">Activar Membresía</button>
+        </div>
+      </div>
+
+      <!-- Tabla de Clientes Activos -->
+      <div class="card-noir p-6 rounded-2xl lg:col-span-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Directorio de Alumnos & Vigencias</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-gray-500 border-b border-gray-800 uppercase text-[10px]">
+              <tr>
+                <th class="pb-2">Cliente</th>
+                <th class="pb-2">Membresía Activa</th>
+                <th class="pb-2">Vencimiento</th>
+                <th class="pb-2">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-clientes" class="divide-y divide-gray-800 text-gray-300">
+              <tr><td colspan="4" class="py-4 text-center text-gray-600">No hay clientes registrados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= SECCIÓN 3: TIENDA / VENTAS ================= -->
+  <section id="sec-tienda" class="space-y-6 hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Registrar Venta de Mostrador -->
+      <div class="card-noir p-6 rounded-2xl space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white border-b border-gray-800 pb-2">Punto de Venta (Tienda Apex)</h3>
+        
+        <div class="space-y-3">
+          <label class="block text-[11px] text-gray-400">Seleccionar Producto</label>
+          <select id="tienda-producto" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+            <option value="Guantes de Boxeo Apex - 120000">Guantes de Boxeo Apex ($120.000)</option>
+            <option value="Vendas Elásticas 4m - 25000">Vendas Elásticas 4m ($25.000)</option>
+            <option value="Hidratación / Powerade - 6000">Hidratación Powerade ($6.000)</option>
+            <option value="Protector Bucal - 20000">Protector Bucal ($20.000)</option>
+          </select>
+
+          <label class="block text-[11px] text-gray-400">Comprador / Alumno</label>
+          <input type="text" id="tienda-comprador" placeholder="Nombre del comprador" class="w-full bg-[#161922] border border-gray-700 rounded-lg p-2 text-xs text-white outline-none">
+
+          <button onclick="registrarVentaTienda()" class="w-full accent-btn py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider">
+            Registrar Venta de Mostrador
+          </button>
+        </div>
+      </div>
+
+      <!-- Historial de Ventas Tienda -->
+      <div class="card-noir p-6 rounded-2xl lg:col-span-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Registro de Ventas en Tienda</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-gray-500 border-b border-gray-800 uppercase text-[10px]">
+              <tr>
+                <th class="pb-2">Fecha</th>
+                <th class="pb-2">Producto</th>
+                <th class="pb-2">Comprador</th>
+                <th class="pb-2">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-ventas" class="divide-y divide-gray-800 text-gray-300 mono">
+              <tr><td colspan="4" class="py-4 text-center text-gray-600">Sin ventas registradas en la sesión.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SCRIPT DE LÓGICA LOCAL -->
+  <script>
+    // Memoria local inicial o persistente
+    let db = JSON.parse(localStorage.getItem('apex_db_base')) || {
+      colaboradores: [],
+      clientes: [],
+      ventas: []
+    };
+
+    function guardarDB() {
+      localStorage.setItem('apex_db_base', JSON.stringify(db));
+      renderizarTodo();
+    }
+
+    function cambiarTab(tab) {
+      document.getElementById('sec-nomina').classList.add('hidden');
+      document.getElementById('sec-clientes').classList.add('hidden');
+      document.getElementById('sec-tienda').classList.add('hidden');
+      document.getElementById('tab-nomina').classList.remove('active');
+      document.getElementById('tab-clientes').classList.remove('active');
+      document.getElementById('tab-tienda').classList.remove('active');
+
+      document.getElementById('sec-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).classList.add('active');
+    }
+
+    // --- COLABORADORES & NÓMINA ---
+    function agregarColaborador() {
+      let nombre = document.getElementById('input-collab').value.trim();
+      if(!nombre) return alert('Ingresa un nombre válido.');
+      db.colaboradores.push({ id: Date.now(), nombre: nombre, saldoDeuda: 0 });
+      document.getElementById('input-collab').value = '';
+      guardarDB();
+    }
+
+    function procesarMovimientoNomina() {
+      let id = document.getElementById('prestamo-collab').value;
+      let tipo = document.getElementById('prestamo-tipo').value;
+      let monto = Number(document.getElementById('prestamo-monto').value);
+      let concepto = document.getElementById('prestamo-concepto').value;
+
+      if(!id || isNaN(monto) || monto <= 0) return alert('Verifica los datos del formulario.');
+
+      let col = db.colaboradores.find(c => c.id == id);
+      if(!col) return;
+
+      if(tipo === 'Prestamo') {
+        col.saldoDeuda += monto;
+      } else if(tipo === 'Abono') {
+        col.saldoDeuda -= monto;
+        if(col.saldoDeuda < 0) col.saldoDeuda = 0;
+      } else if(tipo === 'Nomina') {
+        // Al pagar nómina limpia o reduce pasivo sin afectar préstamo a menos que se indique
+        alert(`Nómina de $${monto.toLocaleString()} procesada para ${col.nombre}.`);
+      }
+
+      document.getElementById('prestamo-monto').value = '';
+      document.getElementById('prestamo-concepto').value = '';
+      guardarDB();
+    }
+
+    // --- CLIENTES & MEMBRESÍAS ---
+    function agregarCliente() {
+      let nombre = document.getElementById('cli-nombre').value.trim();
+      if(!nombre) return alert('Ingresa el nombre del cliente.');
+      db.clientes.push({ id: Date.now(), nombre: nombre, membresia: 'Sin Membresía', vencimiento: '-' });
+      document.getElementById('cli-nombre').value = '';
+      guardarDB();
+    }
+
+    function asignarMembresia() {
+      let id = document.getElementById('cli-select').value;
+      let planTexto = document.getElementById('plan-select').value;
+      let cli = db.clientes.find(c => c.id == id);
+      if(!cli) return;
+
+      let fechaFin = new Date();
+      fechaFin.setDate(fechaFin.getDate() + 30); // 30 días base
+
+      cli.membresia = planTexto.split(' - ')[0];
+      cli.vencimiento = fechaFin.toLocaleDateString();
+      guardarDB();
+      alert(`Membresía asignada con éxito a ${cli.nombre}`);
+    }
+
+    // --- TIENDA ---
+    function registrarVentaTienda() {
+      let productoInfo = document.getElementById('tienda-producto').value.split('-');
+      let producto = productoInfo[0];
+      let precio = Number(productoInfo[1]);
+      let comprador = document.getElementById('tienda-comprador').value.trim() || 'General / Mostrador';
+
+      db.ventas.unshift({
+        fecha: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+        producto: producto,
+        comprador: comprador,
+        valor: precio
+      });
+
+      document.getElementById('tienda-comprador').value = '';
+      guardarDB();
+    }
+
+    // --- RENDERIZADO VISUAL ---
+    function renderizarTodo() {
+      // 1. Colaboradores
+      let selectCollab = document.getElementById('prestamo-collab');
+      let tbodyCollab = document.getElementById('tabla-colaboradores');
+      selectCollab.innerHTML = '';
+      if(db.colaboradores.length === 0) {
+        tbodyCollab.innerHTML = '<tr><td colspan="3" class="py-4 text-center text-gray-600">No hay colaboradores registrados.</td></tr>';
+      } else {
+        tbodyCollab.innerHTML = db.colaboradores.map(c => {
+          selectCollab.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+          return `<tr>
+            <td class="py-3 font-bold text-white">${c.nombre}</td>
+            <td class="py-3 mono text-red-400 font-bold">$${c.saldoDeuda.toLocaleString()}</td>
+            <td class="py-3 text-gray-400 text-[11px]">Activo en Sistema</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // 2. Clientes
+      let selectCli = document.getElementById('cli-select');
+      let tbodyCli = document.getElementById('tabla-clientes');
+      selectCli.innerHTML = '';
+      if(db.clientes.length === 0) {
+        tbodyCli.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-600">No hay clientes registrados.</td></tr>';
+      } else {
+        tbodyCli.innerHTML = db.clientes.map(cl => {
+          selectCli.innerHTML += `<option value="${cl.id}">${cl.nombre}</option>`;
+          let badgeColor = cl.membresia === 'Sin Membresía' ? 'bg-gray-800 text-gray-400' : 'bg-green-950 text-green-400 border border-green-800';
+          return `<tr>
+            <td class="py-3 font-bold text-white">${cl.nombre}</td>
+            <td class="py-3"><span class="px-2 py-0.5 rounded text-[10px] ${badgeColor}">${cl.membresia}</span></td>
+            <td class="py-3 mono text-gray-400">${cl.vencimiento}</td>
+            <td class="py-3 text-xs text-green-500">Activo</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // 3. Ventas Tienda
+      let tbodyVentas = document.getElementById('tabla-ventas');
+      if(db.ventas.length === 0) {
+        tbodyVentas.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-600">Sin ventas registradas en la sesión.</td></tr>';
+      } else {
+        tbodyVentas.innerHTML = db.ventas.map(v => {
+          return `<tr>
+            <td class="py-2 text-gray-500 text-[10px]">${v.fecha}</td>
+            <td class="py-2 font-sans text-white">${v.producto}</td>
+            <td class="py-2 font-sans text-gray-400">${v.comprador}</td>
+            <td class="py-2 font-bold text-green-400">$${v.valor.toLocaleString()}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    function sincronizarSheetsSimulado() {
+      alert("Simulación de conexión con Google Sheets: Los datos locales se empaquetarían y enviarían al backend de Apps Script para volcarse en las celdas en este momento.");
+    }
+
+    // Inicializar al cargar
+    renderizarTodo();
+  </script>
+</body>
+</html>
